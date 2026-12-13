@@ -144,13 +144,13 @@
             </form>
         </section>
 
-        <!-- 2. Active Quiz View (7 Questions: #1, #3, #5, #7, #8, #9, #10) -->
+        <!-- 2. Active Quiz View -->
         <section id="quizView" class="hidden bg-white rounded-2xl shadow-xs border border-emerald-900/15 overflow-hidden">
             <!-- Top Quiz Bar with Candidate Info, Question Counter & 05:00 Countdown Timer -->
             <div class="bg-[#fffbeb] border-b border-emerald-900/15 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <div id="questionCounterLabel" class="text-sm sm:text-base font-extrabold text-[#111827]">
-                        Question 1 of 7
+                        Question 1 of 10
                     </div>
                     <div id="candidateMetaLabel" class="text-xs font-medium text-slate-600 mt-0.5"></div>
                 </div>
@@ -218,9 +218,19 @@
                         <p id="submissionCandidateText" class="text-sm text-slate-600 mt-0.5"></p>
                     </div>
 
-                    <div class="bg-[#fffbeb] border border-emerald-800/20 rounded-2xl px-5 py-3 text-left sm:text-right shrink-0">
-                        <div class="text-xs font-bold uppercase tracking-wider text-[#047857]">Completion Band</div>
-                        <div id="finalBandText" class="text-lg sm:text-xl font-extrabold text-[#064e3b] mt-0.5">Red Band</div>
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button
+                            type="button"
+                            onclick="goToHomeScreen()"
+                            class="px-4 py-2.5 rounded-xl border border-[#064e3b] bg-[#fffbeb] hover:bg-emerald-50 text-[#064e3b] font-extrabold text-xs sm:text-sm transition cursor-pointer"
+                        >
+                            Home
+                        </button>
+
+                        <div class="bg-[#fffbeb] border border-emerald-800/20 rounded-2xl px-5 py-2.5 text-left sm:text-right">
+                            <div class="text-xs font-bold uppercase tracking-wider text-[#047857]">Completion Band</div>
+                            <div id="finalBandText" class="text-lg sm:text-xl font-extrabold text-[#064e3b] mt-0.5">Red Band</div>
+                        </div>
                     </div>
                 </div>
 
@@ -247,14 +257,22 @@
                 </div>
             </div>
 
-            <!-- Answer Key with Why / Hint for Each Active Question -->
+            <!-- Answer Key with Total Score & Why / Hint for Each Active Question -->
             <div class="bg-white rounded-2xl shadow-xs border border-emerald-900/15 p-6 sm:p-8" data-allow-select="true">
-                <h3 class="text-lg sm:text-xl font-extrabold text-[#111827] mb-1">
-                    Answer Key &amp; Why / Hint
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-600 mb-5">
-                    Review each question, your selected answer, the correct answer, and why it is right.
-                </p>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-[#111827]">
+                            Answer Key &amp; Why / Hint
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                            Review each question, your selected answer, the correct answer, and why it is right.
+                        </p>
+                    </div>
+                    <div class="bg-[#fffbeb] border border-emerald-800/20 rounded-xl px-4 py-2 text-left sm:text-right shrink-0">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#047857]">Total Score</div>
+                        <div id="totalScoreDisplay" class="text-base sm:text-lg font-extrabold text-[#064e3b]">0 / 10</div>
+                    </div>
+                </div>
 
                 <div id="answerKeyContainer" class="space-y-4"></div>
             </div>
@@ -414,6 +432,7 @@
                                 <th class="py-3 px-4">Name</th>
                                 <th class="py-3 px-4">Roll No</th>
                                 <th class="py-3 px-4">Email</th>
+                                <th class="py-3 px-4">Score</th>
                                 <th class="py-3 px-4">Completion Band</th>
                                 <th class="py-3 px-4">Action</th>
                             </tr>
@@ -582,14 +601,14 @@
            ===================================================================== */
         const ADMIN_PASSCODE = "bca2026";
         const TOTAL_QUIZ_SECONDS = 300; // 05:00
-        const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx6z9fHVRoL3Vij5D-xzaJlOTLpmF8xT5iHfqjEzKCiVj0GU5D6bEEBajPZ6SgiILGI/exec";
+        const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwGU0k-helrHeomTjVK9cKRRJVsPObcLrHb4PQzWlba-DqZQDtN3m-5ryTgzPQklmUv/exec";
         const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         const STORAGE_KEYS = {
-            SUBMISSIONS: "bca4_it_web_result_submissions_v6",
-            LOCKED_KEYS: "bca4_it_web_locked_candidates_v6",
-            BROWSER_LOCK: "bca4_it_web_browser_lock_v6",
-            SCRIPT_URL: "bca4_it_web_script_url_v6"
+            SUBMISSIONS: "bca4_it_web_result_submissions_v7",
+            LOCKED_KEYS: "bca4_it_web_locked_candidates_v7",
+            BROWSER_LOCK: "bca4_it_web_browser_lock_v7",
+            SCRIPT_URL: "bca4_it_web_script_url_v7"
         };
 
         let quizActive = false;
@@ -659,6 +678,22 @@
             pillEl.textContent = bandSpec.label;
         }
 
+        function goToHomeScreen() {
+            clearInterval(overallTimerId);
+            quizActive = false;
+            secondsRemaining = TOTAL_QUIZ_SECONDS;
+            updateTimerDisplays();
+
+            const formEl = document.getElementById("entryForm");
+            if (formEl) formEl.reset();
+            hideEntryError();
+
+            document.getElementById("resultView").classList.add("hidden");
+            document.getElementById("quizView").classList.add("hidden");
+            document.getElementById("entryView").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
         function readJsonStorage(key, fallback) {
             try {
                 const raw = localStorage.getItem(key);
@@ -677,7 +712,8 @@
         function getAppsScriptUrl() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEYS.SCRIPT_URL);
-                return saved !== null ? saved.trim() : DEFAULT_APPS_SCRIPT_URL;
+                if (saved && saved.trim()) return saved.trim();
+                return DEFAULT_APPS_SCRIPT_URL;
             } catch (err) {
                 return DEFAULT_APPS_SCRIPT_URL;
             }
@@ -960,6 +996,7 @@
             const curtain = document.getElementById("privacyScreen");
             curtain.classList.add("hidden");
             curtain.classList.remove("flex");
+
             let internalScore = 0;
             ACTIVE_QUESTIONS.forEach((q, idx) => {
                 if (userChoices[idx] === q.correctIndex) {
@@ -967,10 +1004,10 @@
                 }
             });
 
+            const scoreText = `${internalScore} / ${ACTIVE_QUESTIONS.length}`;
             const scoreBandSpec = getScoreBandSpec(internalScore);
             const timestampText = new Date().toLocaleString();
 
-            // Lock candidate by email, roll number, and browser state
             addCandidateLock(currentCandidate.name, currentCandidate.email, currentCandidate.rollNo);
             writeJsonStorage(STORAGE_KEYS.BROWSER_LOCK, {
                 name: currentCandidate.name,
@@ -987,6 +1024,7 @@
                 name: currentCandidate.name,
                 rollNo: currentCandidate.rollNo,
                 email: currentCandidate.email,
+                score: scoreText,
                 band: scoreBandSpec.bandName,
                 status: reasonLabel || "Submitted"
             };
@@ -1003,6 +1041,7 @@
             document.getElementById("submissionCandidateText").textContent =
                 `${currentCandidate.name} • Roll No: ${currentCandidate.rollNo} • ${currentCandidate.email}`;
             document.getElementById("finalBandText").textContent = scoreBandSpec.bandName;
+            document.getElementById("totalScoreDisplay").textContent = scoreText;
             renderCompletionBandShowcase(currentCandidate.name, currentCandidate.rollNo, internalScore);
 
             renderAnswerKey(userChoices);
@@ -1016,24 +1055,26 @@
 
             banner.textContent = "Sending submission to Google Sheet...";
             try {
-                const formPayload = new URLSearchParams({
+                const params = new URLSearchParams({
                     timestamp: submissionRecord.timestamp,
                     name: submissionRecord.name,
                     rollNo: submissionRecord.rollNo,
                     email: submissionRecord.email,
-                    score: submissionRecord.band,
+                    score: submissionRecord.score,
                     band: submissionRecord.band,
                     status: submissionRecord.status
                 });
 
-                await fetch(scriptUrl, {
-                    method: "POST",
+                const getSyncUrl = `${scriptUrl}${scriptUrl.includes("?") ? "&" : "?"}${params.toString()}&_t=${Date.now()}`;
+                await fetch(getSyncUrl, {
+                    method: "GET",
                     mode: "no-cors",
-                    body: formPayload
+                    cache: "no-store"
                 });
-                banner.textContent = "Saved locally & sent to Google Sheet. Open Admin > Refresh / Sync to verify sheet rows.";
+
+                banner.textContent = "Sent to Google Sheet & saved locally. Open Admin > Refresh / Sync to view rows.";
             } catch (err) {
-                banner.textContent = "Saved locally on this device; network/sheet request could not complete.";
+                banner.textContent = "Saved locally on this device; check internet connection or Google Apps Script deployment.";
             }
         }
 
@@ -1228,6 +1269,9 @@
             document.getElementById("sheetSyncStatusLabel").textContent = getAppsScriptUrl() ? "URL configured" : "No URL set";
             renderAdminTable();
             document.getElementById("adminDashboardModal").classList.remove("hidden");
+            if (getAppsScriptUrl()) {
+                syncSubmissionsFromSheet();
+            }
         }
 
         function closeAdminDashboard() {
@@ -1249,7 +1293,6 @@
             const trimmed = (rawText || "").trim();
             if (!trimmed) return [];
 
-            // Support JSONP callback wrappers if Apps Script returns callback(...)
             const jsonpMatch = trimmed.match(/^[a-zA-Z0-9_$.]+\(([\s\S]*)\);?$/);
             const jsonCandidate = jsonpMatch ? jsonpMatch[1] : trimmed;
 
@@ -1266,7 +1309,8 @@
                         name: item[1] ? String(item[1]) : "",
                         rollNo: item[2] ? String(item[2]) : "",
                         email: item[3] ? String(item[3]) : "",
-                        band: item[4] !== undefined && item[4] !== null ? String(item[4]) : ""
+                        score: item[4] !== undefined && item[4] !== null ? String(item[4]) : "",
+                        band: item[5] !== undefined && item[5] !== null ? String(item[5]) : ""
                     };
                 }
 
@@ -1276,9 +1320,47 @@
                     name: item.name || item.Name || "",
                     rollNo: item.rollNo || item.RollNo || item["Roll No"] || item.roll_no || "",
                     email: item.email || item.Email || "",
-                    band: item.band || item.Band || item.score || item.Score || ""
+                    score: item.score !== undefined && item.score !== null ? String(item.score) : (item.Score || ""),
+                    band: item.band || item.Band || ""
                 };
-            }).filter(entry => entry.name || entry.email || entry.rollNo || entry.band);
+            }).filter(entry => entry.name || entry.email || entry.rollNo || entry.score || entry.band);
+        }
+
+        function fetchJsonpSheet(url) {
+            return new Promise((resolve, reject) => {
+                const cbName = `bcaSheetSyncCb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                const script = document.createElement("script");
+                const timer = setTimeout(() => {
+                    cleanup();
+                    reject(new Error("JSONP timeout"));
+                }, 8000);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    try {
+                        delete window[cbName];
+                    } catch (err) {
+                        window[cbName] = undefined;
+                    }
+                    if (script.parentNode) {
+                        script.parentNode.removeChild(script);
+                    }
+                }
+
+                window[cbName] = function (data) {
+                    cleanup();
+                    resolve(typeof data === "string" ? data : JSON.stringify(data));
+                };
+
+                script.onerror = function () {
+                    cleanup();
+                    reject(new Error("JSONP load failed"));
+                };
+
+                const sep = url.includes("?") ? "&" : "?";
+                script.src = `${url}${sep}action=list&callback=${cbName}&t=${Date.now()}`;
+                document.body.appendChild(script);
+            });
         }
 
         async function syncSubmissionsFromSheet() {
@@ -1292,8 +1374,9 @@
             }
 
             statusEl.textContent = "Syncing...";
+            let rawText = "";
             try {
-                const cacheBustUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+                const cacheBustUrl = `${url}${url.includes("?") ? "&" : "?"}action=list&t=${Date.now()}`;
                 const res = await fetch(cacheBustUrl, {
                     method: "GET",
                     redirect: "follow"
@@ -1301,9 +1384,19 @@
                 if (!res.ok) {
                     throw new Error(`HTTP ${res.status}`);
                 }
-                const rawText = await res.text();
-                const remoteItems = parseSheetResponseText(rawText);
+                rawText = await res.text();
+            } catch (fetchErr) {
+                try {
+                    rawText = await fetchJsonpSheet(url);
+                } catch (jsonpErr) {
+                    statusEl.textContent = "Showing local records (check Apps Script doGet & Anyone access)";
+                    renderAdminTable();
+                    return;
+                }
+            }
 
+            try {
+                const remoteItems = parseSheetResponseText(rawText);
                 const currentList = loadSubmissions().slice();
                 remoteItems.forEach(normalized => {
                     const duplicate = currentList.some(existing =>
@@ -1319,8 +1412,8 @@
 
                 saveSubmissions(currentList);
                 statusEl.textContent = `Synced (${remoteItems.length} from sheet)`;
-            } catch (err) {
-                statusEl.textContent = "Showing local records (check Apps Script doGet & Anyone access)";
+            } catch (parseErr) {
+                statusEl.textContent = "Showing local records (sheet response format not JSON)";
             }
 
             renderAdminTable();
@@ -1334,7 +1427,7 @@
             if (rows.length === 0) {
                 const tr = document.createElement("tr");
                 const td = document.createElement("td");
-                td.colSpan = 6;
+                td.colSpan = 7;
                 td.className = "py-8 px-4 text-center text-slate-500 font-medium";
                 td.textContent = "No submissions recorded yet.";
                 tr.appendChild(td);
@@ -1342,7 +1435,7 @@
                 return;
             }
 
-            rows.forEach((row, idx) => {
+            rows.forEach((row) => {
                 const tr = document.createElement("tr");
 
                 const tdTime = document.createElement("td");
@@ -1361,9 +1454,13 @@
                 tdEmail.className = "py-3 px-4 text-slate-700";
                 tdEmail.textContent = row.email || "-";
 
+                const tdScore = document.createElement("td");
+                tdScore.className = "py-3 px-4 font-bold text-[#111827]";
+                tdScore.textContent = row.score || "-";
+
                 const tdBand = document.createElement("td");
                 tdBand.className = "py-3 px-4 font-extrabold text-[#047857]";
-                tdBand.textContent = row.band || row.score || "-";
+                tdBand.textContent = row.band || "-";
 
                 const tdAction = document.createElement("td");
                 tdAction.className = "py-3 px-4";
@@ -1383,6 +1480,7 @@
                 tr.appendChild(tdName);
                 tr.appendChild(tdRoll);
                 tr.appendChild(tdEmail);
+                tr.appendChild(tdScore);
                 tr.appendChild(tdBand);
                 tr.appendChild(tdAction);
                 tbody.appendChild(tr);
@@ -1415,12 +1513,11 @@
 
         function downloadSubmissionsCsv() {
             const rows = loadSubmissions();
-            const headers = ["Timestamp", "Name", "Roll No", "Email", "Completion Band"];
+            const headers = ["Timestamp", "Name", "Roll No", "Email", "Score", "Completion Band"];
             const lines = [headers.map(h => `"${h}"`).join(",")];
 
             rows.forEach(r => {
-                const bandVal = r.band || r.score || "";
-                const vals = [r.timestamp || "", r.name || "", r.rollNo || "", r.email || "", bandVal]
+                const vals = [r.timestamp || "", r.name || "", r.rollNo || "", r.email || "", r.score || "", r.band || ""]
                     .map(v => `"${String(v).replace(/"/g, '""')}"`);
                 lines.push(vals.join(","));
             });
