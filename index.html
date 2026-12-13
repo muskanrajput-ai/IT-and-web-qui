@@ -1010,11 +1010,11 @@
             const banner = document.getElementById("syncFeedbackBanner");
             const scriptUrl = getAppsScriptUrl();
             if (!scriptUrl) {
-                banner.textContent = "Recorded locally.";
+                banner.textContent = "Saved locally on this device (no Google Sheet URL configured).";
                 return;
             }
 
-            banner.textContent = "Syncing completion band to Result sheet...";
+            banner.textContent = "Sending submission to Google Sheet...";
             try {
                 const formPayload = new URLSearchParams({
                     timestamp: submissionRecord.timestamp,
@@ -1031,9 +1031,9 @@
                     mode: "no-cors",
                     body: formPayload
                 });
-                banner.textContent = "Submitted and synced to Result sheet.";
+                banner.textContent = "Saved locally & sent to Google Sheet. Open Admin > Refresh / Sync to verify sheet rows.";
             } catch (err) {
-                banner.textContent = "Saved locally; sheet sync failed.";
+                banner.textContent = "Saved locally on this device; network/sheet request could not complete.";
             }
         }
 
@@ -1298,6 +1298,9 @@
                     method: "GET",
                     redirect: "follow"
                 });
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
                 const rawText = await res.text();
                 const remoteItems = parseSheetResponseText(rawText);
 
@@ -1315,9 +1318,9 @@
                 });
 
                 saveSubmissions(currentList);
-                statusEl.textContent = "Synced";
+                statusEl.textContent = `Synced (${remoteItems.length} from sheet)`;
             } catch (err) {
-                statusEl.textContent = "Showing local records";
+                statusEl.textContent = "Showing local records (check Apps Script doGet & Anyone access)";
             }
 
             renderAdminTable();
