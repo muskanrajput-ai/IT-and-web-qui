@@ -582,14 +582,14 @@
            ===================================================================== */
         const ADMIN_PASSCODE = "bca2026";
         const TOTAL_QUIZ_SECONDS = 300; // 05:00
-        const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxbrMRIC4eA6IFirox4AxV3pHI4l-EaywMdhibYnlBUFlv7e8NxcnB5MQTw6hNLGmc3/exec";
+        const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx6z9fHVRoL3Vij5D-xzaJlOTLpmF8xT5iHfqjEzKCiVj0GU5D6bEEBajPZ6SgiILGI/exec";
         const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         const STORAGE_KEYS = {
-            SUBMISSIONS: "bca4_it_web_result_submissions_v5",
-            LOCKED_KEYS: "bca4_it_web_locked_candidates_v5",
-            BROWSER_LOCK: "bca4_it_web_browser_lock_v5",
-            SCRIPT_URL: "bca4_it_web_script_url_v5"
+            SUBMISSIONS: "bca4_it_web_result_submissions_v6",
+            LOCKED_KEYS: "bca4_it_web_locked_candidates_v6",
+            BROWSER_LOCK: "bca4_it_web_browser_lock_v6",
+            SCRIPT_URL: "bca4_it_web_script_url_v6"
         };
 
         let quizActive = false;
@@ -1016,19 +1016,20 @@
 
             banner.textContent = "Syncing completion band to Result sheet...";
             try {
+                const formPayload = new URLSearchParams({
+                    timestamp: submissionRecord.timestamp,
+                    name: submissionRecord.name,
+                    rollNo: submissionRecord.rollNo,
+                    email: submissionRecord.email,
+                    score: submissionRecord.band,
+                    band: submissionRecord.band,
+                    status: submissionRecord.status
+                });
+
                 await fetch(scriptUrl, {
                     method: "POST",
                     mode: "no-cors",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({
-                        timestamp: submissionRecord.timestamp,
-                        name: submissionRecord.name,
-                        rollNo: submissionRecord.rollNo,
-                        email: submissionRecord.email,
-                        score: submissionRecord.band,
-                        band: submissionRecord.band,
-                        status: submissionRecord.status
-                    })
+                    body: formPayload
                 });
                 banner.textContent = "Submitted and synced to Result sheet.";
             } catch (err) {
@@ -1244,6 +1245,42 @@
             }
         }
 
+        function parseSheetResponseText(rawText) {
+            const trimmed = (rawText || "").trim();
+            if (!trimmed) return [];
+
+            // Support JSONP callback wrappers if Apps Script returns callback(...)
+            const jsonpMatch = trimmed.match(/^[a-zA-Z0-9_$.]+\(([\s\S]*)\);?$/);
+            const jsonCandidate = jsonpMatch ? jsonpMatch[1] : trimmed;
+
+            const parsed = JSON.parse(jsonCandidate);
+            const rawList = Array.isArray(parsed)
+                ? parsed
+                : (Array.isArray(parsed.submissions) ? parsed.submissions : (Array.isArray(parsed.data) ? parsed.data : []));
+
+            return rawList.map((item, idx) => {
+                if (Array.isArray(item)) {
+                    return {
+                        id: `sheet-row-${idx}-${String(item[0] || "")}`,
+                        timestamp: item[0] ? String(item[0]) : "",
+                        name: item[1] ? String(item[1]) : "",
+                        rollNo: item[2] ? String(item[2]) : "",
+                        email: item[3] ? String(item[3]) : "",
+                        band: item[4] !== undefined && item[4] !== null ? String(item[4]) : ""
+                    };
+                }
+
+                return {
+                    id: item.id || `remote-${idx}-${Date.now()}`,
+                    timestamp: item.timestamp || item.Timestamp || "",
+                    name: item.name || item.Name || "",
+                    rollNo: item.rollNo || item.RollNo || item["Roll No"] || item.roll_no || "",
+                    email: item.email || item.Email || "",
+                    band: item.band || item.Band || item.score || item.Score || ""
+                };
+            }).filter(entry => entry.name || entry.email || entry.rollNo || entry.band);
+        }
+
         async function syncSubmissionsFromSheet() {
             const url = getAppsScriptUrl();
             const statusEl = document.getElementById("sheetSyncStatusLabel");
@@ -1256,23 +1293,16 @@
 
             statusEl.textContent = "Syncing...";
             try {
-                const res = await fetch(url, { method: "GET" });
-                const data = await res.json();
-                const remoteItems = Array.isArray(data)
-                    ? data
-                    : (Array.isArray(data.submissions) ? data.submissions : []);
+                const cacheBustUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+                const res = await fetch(cacheBustUrl, {
+                    method: "GET",
+                    redirect: "follow"
+                });
+                const rawText = await res.text();
+                const remoteItems = parseSheetResponseText(rawText);
 
                 const currentList = loadSubmissions().slice();
-                remoteItems.forEach(item => {
-                    const normalized = {
-                        id: item.id || `remote-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                        timestamp: item.timestamp ? String(item.timestamp) : "",
-                        name: item.name || "",
-                        rollNo: item.rollNo || "",
-                        email: item.email || "",
-                        band: item.band || (item.score !== undefined && item.score !== null ? String(item.score) : "")
-                    };
-
+                remoteItems.forEach(normalized => {
                     const duplicate = currentList.some(existing =>
                         normalizeEmail(existing.email) === normalizeEmail(normalized.email) &&
                         normalizeRoll(existing.rollNo) === normalizeRoll(normalized.rollNo) &&
